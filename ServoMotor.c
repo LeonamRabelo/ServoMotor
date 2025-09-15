@@ -1,5 +1,7 @@
 #include "pico/stdlib.h"
 #include "hardware/pwm.h"
+#include "ssd1306.h"
+#include "buzzer.h"
 
 #define SERVO_PIN 8
 #define STOP_PULSE 1500   // parado (~1.5ms)
@@ -32,6 +34,9 @@ volatile bool acionar_stop = false;
 volatile uint32_t ultimo_tempo_A = 0;
 volatile uint32_t ultimo_tempo_B = 0;
 volatile uint32_t ultimo_tempo_STOP = 0;
+
+//Estrutura de controle do display
+ssd1306_t ssd1306;
 
 //Converte microssegundos em duty
 uint16_t pulse_to_level(uint32_t pulse_us){
@@ -108,13 +113,18 @@ void inicializar_componentes(){
     gpio_set_irq_enabled_with_callback(BOTAO_A, GPIO_IRQ_EDGE_FALL, true, &gpio_irq_handler);
     gpio_set_irq_enabled_with_callback(BOTAO_B, GPIO_IRQ_EDGE_FALL, true, &gpio_irq_handler);
     gpio_set_irq_enabled_with_callback(BOTAO_STOP, GPIO_IRQ_EDGE_FALL, true, &gpio_irq_handler);
+
+    display_init(&ssd1306);
 }
 
 int main(){
     inicializar_componentes();
+    display_inicio(&ssd1306);
 
     while(true){
         if(acionar_subida){
+            play_success_sound();
+            display_horario(&ssd1306);
             acionar_subida = false;
             gpio_put(LED_GREEN, 1);
             servo_write(CW_PULSE); // gira horário
@@ -130,6 +140,8 @@ int main(){
         }
 
         if(acionar_descida){
+            play_success_sound();
+            display_anti_horario(&ssd1306);
             acionar_descida = false;
             gpio_put(LED_RED, 1);
             servo_write(CCW_PULSE); // gira anti-horário
@@ -150,6 +162,7 @@ int main(){
             gpio_put(LED_GREEN, 0);
             acionar_stop = false;
         }
+        display_inicio(&ssd1306);
         sleep_ms(10);
     }
 }
